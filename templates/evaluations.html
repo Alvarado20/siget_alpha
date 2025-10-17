@@ -1,0 +1,314 @@
+<!-- evaluations.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="flex flex-col min-h-screen bg-gray-50">
+    <!-- Navbar -->
+    <nav class="bg-white shadow-md p-4">
+        <div class="flex items-center">
+            <a href="{{ url_for('teacher_dashboard') }}"
+                class="flex items-center text-gray-600 hover:text-blue-600 mr-6">
+                <svg class="w-6 h-6 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                </svg>
+                Volver
+            </a>
+            <div class="text-xl font-bold text-blue-800">SIGET - Alpha</div>
+        </div>
+        
+    </nav>
+
+    <!-- Contenido Principal -->
+    <main class="flex-grow p-6">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-6">Evaluaciones</h2>
+
+        <!-- Mensajes de Flask -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="mb-4">
+            {% for category, message in messages %}
+            <div
+                class="p-3 rounded-lg {% if category == 'error' %}bg-red-100 text-red-700{% elif category == 'success' %}bg-green-100 text-green-700{% elif category == 'info' %}bg-blue-100 text-blue-700{% elif category == 'warning' %}bg-yellow-100 text-yellow-700{% else %}bg-gray-100 text-gray-700{% endif %}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <!-- Formulario para Agregar Evaluación -->
+        <div class="bg-white rounded-xl shadow-md p-6 mb-6">
+            <h3 class="text-lg font-medium text-gray-800 mb-4">Agregar Nueva Evaluación</h3>
+            <form method="POST" class="space-y-4">
+                {{ form.hidden_tag() }} <!-- Token CSRF -->
+                <input type="hidden" name="action" value="create"> <!-- Campo para identificar la acción -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        {{ form.fecha.label(class="block text-sm font-medium text-gray-700 mb-1") }}
+                        {{ form.fecha(class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none
+                        focus:ring-2 focus:ring-blue-500 focus:border-transparent") }}
+                        {% if form.fecha.errors %}
+                        <div class="text-red-500 text-xs mt-1">
+                            {% for error in form.fecha.errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div>
+                        {{ form.evaluacion.label(class="block text-sm font-medium text-gray-700 mb-1") }}
+                        {{ form.evaluacion(class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none
+                        focus:ring-2 focus:ring-blue-500 focus:border-transparent") }}
+                        {% if form.evaluacion.errors %}
+                        <div class="text-red-500 text-xs mt-1">
+                            {% for error in form.evaluacion.errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div>
+                        {{ form.curso.label(class="block text-sm font-medium text-gray-700 mb-1") }}
+                        {{ form.curso(class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none
+                        focus:ring-2 focus:ring-blue-500 focus:border-transparent") }}
+                        {% if form.curso.errors %}
+                        <div class="text-red-500 text-xs mt-1">
+                            {% for error in form.curso.errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div>
+                        {{ form.lapso.label(class="block text-sm font-medium text-gray-700 mb-1") }}
+                        {{ form.lapso(class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none
+                        focus:ring-2 focus:ring-blue-500 focus:border-transparent") }}
+                        {% if form.lapso.errors %}
+                        <div class="text-red-500 text-xs mt-1">
+                            {% for error in form.lapso.errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {{ form.submit(class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md
+                focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2") }}
+            </form>
+        </div>
+
+        <!-- Tabla de Evaluaciones -->
+        <div class="bg-white rounded-xl shadow-md p-6">
+            <h3 class="text-lg font-medium text-gray-800 mb-4">Evaluaciones Registradas</h3>
+            <!-- Filtro de Búsqueda -->
+            <div class="mb-4">
+                <input type="text" id="searchInput" placeholder="Buscar evaluación..."
+                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                ID</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Fecha</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Evaluación</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Curso</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Lapso</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200" id="evaluationsTableBody">
+                        {% for eval in evaluations %}
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ eval.id }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ eval.fecha }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ eval.evaluacion
+                                }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ eval.curso }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ eval.lapso }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <button onclick="openEditModal({{ eval.id }})"
+                                    class="text-blue-600 hover:text-blue-900 mr-3">Editar</button>
+                                <button onclick="confirmDelete({{ eval.id }})"
+                                    class="text-red-600 hover:text-red-900">Eliminar</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Modal de Edición -->
+<div id="editModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md">
+        <div class="p-6">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-lg font-semibold text-gray-800">Editar Evaluación</h3>
+                <button onclick="closeEditModal()" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                        </path>
+                    </svg>
+                </button>
+            </div>
+            <form id="editForm" method="POST" action="{{ url_for('teacher_evaluations') }}">
+                <!-- Ruta para manejar la actualización -->
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <!-- Token CSRF para el modal también -->
+                <input type="hidden" name="action" value="update">
+                <!-- Campo para identificar la acción de actualización -->
+                <input type="hidden" id="editEvalId" name="edit_id">
+                <div class="space-y-4 mt-4">
+                    <div>
+                        <label for="editFecha" class="block text-sm font-medium text-gray-700">Fecha</label>
+                        <input type="date" id="editFecha" name="edit_fecha"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            required>
+                    </div>
+                    <div>
+                        <label for="editEvaluacion" class="block text-sm font-medium text-gray-700">Evaluación</label>
+                        <input type="text" id="editEvaluacion" name="edit_evaluacion"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            required>
+                    </div>
+                    <div>
+                        <label for="editCurso" class="block text-sm font-medium text-gray-700">Curso</label>
+                        <select id="editCurso" name="edit_curso"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            required>
+                            <option value="5to A">5to A</option>
+                            <option value="5to B">5to B</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="editLapso" class="block text-sm font-medium text-gray-700">Lapso</label>
+                        <select id="editLapso" name="edit_lapso"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            required>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" onclick="closeEditModal()"
+                        class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-500">Cancelar</button>
+                    <button type="submit"
+                        class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">Guardar
+                        Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Función para mostrar/ocultar menú de usuario
+    document.addEventListener('DOMContentLoaded', function () {
+        const userMenuButton = document.getElementById('userMenuButton');
+        const userMenuDropdown = document.getElementById('userMenuDropdown');
+
+        userMenuButton.addEventListener('click', function () {
+            userMenuDropdown.classList.toggle('hidden');
+        });
+
+        // Cierra el menú si se hace clic fuera de él
+        document.addEventListener('click', function (event) {
+            if (!userMenuButton.contains(event.target) && !userMenuDropdown.contains(event.target)) {
+                userMenuDropdown.classList.add('hidden');
+            }
+        });
+    });
+
+    // Función para abrir el modal de edición
+    function openEditModal(id) {
+        // Busca la fila correspondiente en la tabla
+        const rows = document.querySelectorAll('#evaluationsTableBody tr');
+        let rowToEdit = null;
+        for (const row of rows) {
+            const cellId = row.cells[0].textContent.trim();
+            if (parseInt(cellId) === id) {
+                rowToEdit = row;
+                break;
+            }
+        }
+        if (rowToEdit) {
+            // Rellena los campos del modal con los datos de la fila
+            document.getElementById('editEvalId').value = id;
+            document.getElementById('editFecha').value = rowToEdit.cells[1].textContent;
+            document.getElementById('editEvaluacion').value = rowToEdit.cells[2].textContent;
+            document.getElementById('editCurso').value = rowToEdit.cells[3].textContent;
+            document.getElementById('editLapso').value = rowToEdit.cells[4].textContent;
+            // Muestra el modal
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+    }
+
+    // Función para cerrar el modal de edición
+    function closeEditModal() {
+        document.getElementById('editModal').classList.add('hidden');
+    }
+
+    // Función para confirmar eliminación
+    function confirmDelete(id) {
+        if (confirm('¿Estás seguro de que deseas eliminar esta evaluación?')) {
+            // Crea un formulario temporal para enviar la acción de eliminación
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '{{ url_for("teacher_evaluations") }}';
+            form.style.display = 'none';
+
+            const csrfToken = document.createElement('input');
+            csrfToken.type = 'hidden';
+            csrfToken.name = 'csrf_token';
+            csrfToken.value = '{{ csrf_token() }}';
+            form.appendChild(csrfToken);
+
+            const actionInput = document.createElement('input');
+            actionInput.type = 'hidden';
+            actionInput.name = 'action';
+            actionInput.value = 'delete';
+            form.appendChild(actionInput);
+
+            const idInput = document.createElement('input');
+            idInput.type = 'hidden';
+            idInput.name = 'eval_id';
+            idInput.value = id;
+            form.appendChild(idInput);
+
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+
+    // Función para filtrar la tabla
+    document.getElementById('searchInput').addEventListener('keyup', function () {
+        const searchTerm = this.value.toLowerCase();
+        const rows = document.querySelectorAll('#evaluationsTableBody tr');
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            row.style.display = text.includes(searchTerm) ? '' : 'none';
+        });
+    });
+
+</script>
+{% endblock %}

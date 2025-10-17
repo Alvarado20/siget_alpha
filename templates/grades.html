@@ -1,0 +1,307 @@
+<!-- grades.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="flex items-center mb-6"> <!-- Contenedor para el botón y el título -->
+    <a href="{{ url_for('teacher_dashboard') }}" class="flex items-center text-gray-600 hover:text-blue-600 mr-6">
+        <!-- Botón a la izquierda -->
+        <svg class="w-6 h-6 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+            xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18">
+            </path>
+        </svg>
+        Volver
+    </a>
+    <h2 class="text-2xl font-semibold text-gray-800">Gestión de Calificaciones</h2>
+    <!-- Título alineado con el botón -->
+</div>
+<!-- Mensajes de Flask -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="mb-4">
+    {% for category, message in messages %}
+    <div
+        class="p-3 rounded-lg {% if category == 'error' %}bg-red-100 text-red-700{% elif category == 'success' %}bg-green-100 text-green-700{% elif category == 'info' %}bg-blue-100 text-blue-700{% elif category == 'warning' %}bg-yellow-100 text-yellow-700{% else %}bg-gray-100 text-gray-700{% endif %}">
+        {{ message }}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- Sección: Ver y Modificar Calificaciones -->
+<div class="bg-white rounded-xl shadow-md p-6 mb-6">
+    <h3 class="text-lg font-medium text-gray-800 mb-4">Ver y Modificar Calificaciones</h3>
+    <!-- Filtros -->
+    <form method="GET" class="mb-4 space-y-4 md:space-y-0 md:flex md:space-x-4">
+        <div class="flex-1">
+            <label for="filter_lapso" class="block text-sm font-medium text-gray-700 mb-1">Filtrar por Lapso</label>
+            <select name="lapso" id="filter_lapso"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                <option value="">Todos</option>
+                {% for lapso in lapsos %}
+                <option value="{{ lapso }}" {% if filter_lapso==lapso %}selected{% endif %}>{{ lapso }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="flex-1">
+            <label for="filter_curso" class="block text-sm font-medium text-gray-700 mb-1">Filtrar por Curso</label>
+            <select name="curso" id="filter_curso"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                <option value="">Todos</option>
+                {% for curso in courses %}
+                <option value="{{ curso }}" {% if filter_curso==curso %}selected{% endif %}>{{ curso }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="flex-1">
+            <label for="filter_student" class="block text-sm font-medium text-gray-700 mb-1">Filtrar por
+                Estudiante</label>
+            <input type="text" name="student" id="filter_student" placeholder="Nombre o apellido"
+                value="{{ filter_student }}"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+        </div>
+        <div class="flex items-end">
+            <button type="submit"
+                class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">Filtrar</button>
+        </div>
+    </form>
+
+        <!-- Tabla de Calificaciones -->
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estudiante</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cédula</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Curso</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Lapso</th>
+                    {% if table_rows %} <!-- CORRECCIÓN: Solo generar encabezados si hay filas -->
+                        {% for eval_info in table_rows[0].grades %}
+                            <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">{{ eval_info.evaluacion }}</th>
+                        {% endfor %}
+                    {% endif %}
+                    <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Promedio</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                {% for row in table_rows %}
+                <tr>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ row.student.nombre }} {{ row.student.apellido }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ row.student.cedula }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ row.curso }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ row.lapso }}</td>
+                    {% for grade in row.grades %}
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">
+                            {% if grade.calificacion is not none %}
+                                {{ "%.2f"|format(grade.calificacion) }}
+                                <button onclick="openEditGradeModal({{ grade.eval_id }}, {{ row.student.id }}, {{ grade.calificacion }})" class="ml-2 text-blue-600 hover:text-blue-900">Editar</button>
+                            {% else %}
+                                <span class="text-gray-400">-</span>
+                            {% endif %}
+                        </td>
+                    {% endfor %}
+                    <!-- Columna de Promedio -->
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 text-center">{{ "%.2f"|format(row.avg_grade) }}</td>
+                </tr>
+                {% else %} <!-- CORRECCIÓN: Mensaje si no hay filas -->
+                    <tr>
+                        <td colspan="100%" class="px-6 py-4 text-center text-sm text-gray-500">No se encontraron estudiantes con las condiciones especificadas.</td>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Sección: Agregar Calificaciones -->
+<div class="bg-white rounded-xl shadow-md p-6">
+    <h3 class="text-lg font-medium text-gray-800 mb-4">Agregar Calificaciones</h3>
+    <form method="POST" class="space-y-4">
+        {{ add_form.hidden_tag() }}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                {{ add_form.add_curso.label(class="block text-sm font-medium text-gray-700 mb-1") }}
+                {{ add_form.add_curso(class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none
+                focus:ring-2 focus:ring-blue-500 focus:border-transparent") }}
+                {% if add_form.add_curso.errors %}
+                <div class="text-red-500 text-xs mt-1">
+                    {% for error in add_form.add_curso.errors %}
+                    {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            <div>
+                {{ add_form.add_lapso.label(class="block text-sm font-medium text-gray-700 mb-1") }}
+                {{ add_form.add_lapso(class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none
+                focus:ring-2 focus:ring-blue-500 focus:border-transparent") }}
+                {% if add_form.add_lapso.errors %}
+                <div class="text-red-500 text-xs mt-1">
+                    {% for error in add_form.add_lapso.errors %}
+                    {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {{ add_form.submit(class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md
+        focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2") }}
+    </form>
+
+    <!-- Lista de Evaluaciones Disponibles -->
+    {% if available_evaluations %}
+    <div class="mt-6">
+        <h4 class="text-md font-medium text-gray-700 mb-2">Evaluaciones Disponibles para Calificar:</h4>
+        <div class="space-y-2">
+            {% for eval in available_evaluations %}
+            <div class="flex justify-between items-center bg-gray-50 p-3 rounded-md">
+                <span class="text-sm text-gray-800">{{ eval.evaluacion }} ({{ eval.fecha }})</span>
+                {% if eval.finalizado %}
+                <span
+                    class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">Calificada</span>
+                {% else %}
+                <button onclick="showGradeInputSection({{ eval.id }})"
+                    class="text-sm bg-green-600 hover:bg-green-700 text-white py-1 px-3 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">Calificar</button>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Sección para Ingresar Calificaciones (oculta por defecto o si no hay evaluaciones seleccionadas) -->
+    {% if students_for_eval %}
+    <div id="gradeInputSection" class="mt-6">
+        <h4 class="text-md font-medium text-gray-700 mb-2">Ingresar Calificaciones para <span
+                id="selectedEvalName"></span></h4>
+        <form id="gradeInputForm" method="POST" action="{{ url_for('teacher_grades') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="assign_grades">
+            <input type="hidden" id="selectedEvalId" name="eval_id" value="">
+            <div id="gradeInputsContainer" class="space-y-3">
+                {% for student in students_for_eval %}
+                {% set grade_key = "grade_student_" + student.id|string %}
+                <div class="flex items-center justify-between bg-white p-2 border rounded-md">
+                    <span class="text-sm">{{ student.nombre }} {{ student.apellido }}</span>
+                    <input type="number" name="{{ grade_key }}" step="0.01" min="0" max="20"
+                        class="w-24 px-2 py-1 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder="Nota">
+                </div>
+                {% endfor %}
+            </div>
+            <div class="mt-4 space-x-3">
+                <button type="button" onclick="hideGradeInputSection()"
+                    class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2">Cancelar</button>
+                <button type="submit"
+                    class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">Guardar
+                    Calificaciones</button>
+            </div>
+        </form>
+    </div>
+    {% else %}
+    <div id="gradeInputSection" class="mt-6 hidden">
+        <h4 class="text-md font-medium text-gray-700 mb-2">Ingresar Calificaciones para <span
+                id="selectedEvalName"></span></h4>
+        <form id="gradeInputForm" method="POST" action="{{ url_for('teacher_grades') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="assign_grades">
+            <input type="hidden" id="selectedEvalId" name="eval_id" value="">
+            <div id="gradeInputsContainer" class="space-y-3">
+                <!-- Los inputs se generarán aquí dinámicamente con JS si no se pasan desde el backend -->
+            </div>
+            <div class="mt-4 space-x-3">
+                <button type="button" onclick="hideGradeInputSection()"
+                    class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2">Cancelar</button>
+                <button type="submit"
+                    class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">Guardar
+                    Calificaciones</button>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal de Edición de Calificación -->
+<div id="editGradeModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md">
+        <div class="p-6">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-lg font-semibold text-gray-800">Editar Calificación</h3>
+                <button onclick="closeEditGradeModal()" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                        </path>
+                    </svg>
+                </button>
+            </div>
+            <form id="editGradeForm" method="POST" action="{{ url_for('teacher_grades') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="update_grade">
+                <input type="hidden" id="editGradeEvalId" name="eval_id">
+                <input type="hidden" id="editGradeStudentId" name="student_id">
+                <div class="space-y-4 mt-4">
+                    <div>
+                        <label for="editGradeValue" class="block text-sm font-medium text-gray-700">Nueva Nota</label>
+                        <input type="number" id="editGradeValue" name="grade" step="0.01" min="0" max="20"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            required>
+                    </div>
+                </div>
+                <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" onclick="closeEditGradeModal()"
+                        class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-500">Cancelar</button>
+                    <button type="submit"
+                        class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">Guardar
+                        Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Función para abrir el modal de edición de calificación
+    function openEditGradeModal(evalId, studentId, currentGrade) {
+        document.getElementById('editGradeEvalId').value = evalId;
+        document.getElementById('editGradeStudentId').value = studentId;
+        document.getElementById('editGradeValue').value = currentGrade !== null ? currentGrade : '';
+        document.getElementById('editGradeModal').classList.remove('hidden');
+    }
+
+    // Función para cerrar el modal de edición de calificación
+    function closeEditGradeModal() {
+        document.getElementById('editGradeModal').classList.add('hidden');
+    }
+
+    // Función para mostrar la sección de ingreso de calificaciones
+    function showGradeInputSection(evalId) {
+        // Encontrar el nombre de la evaluación en la lista disponible
+        const evalElement = document.querySelector(`.space-y-2 div:has(button[onclick="showGradeInputSection(${evalId})"]) span`);
+        if (evalElement) {
+            const evalName = evalElement.textContent.trim();
+            document.getElementById('selectedEvalName').textContent = evalName;
+            document.getElementById('selectedEvalId').value = evalId;
+            document.getElementById('gradeInputSection').classList.remove('hidden');
+        }
+    }
+
+    // Función para ocultar la sección de ingreso de calificaciones
+    function hideGradeInputSection() {
+        document.getElementById('gradeInputSection').classList.add('hidden');
+        // Limpiar el ID seleccionado y el nombre
+        document.getElementById('selectedEvalId').value = '';
+        document.getElementById('selectedEvalName').textContent = '';
+    }
+
+    // Ocultar la sección de ingreso si no hay evaluaciones disponibles al cargar
+    document.addEventListener('DOMContentLoaded', function () {
+        {% if not available_evaluations %}
+        document.getElementById('gradeInputSection').classList.add('hidden');
+        {% endif %}
+    });
+
+</script>
+{% endblock %}

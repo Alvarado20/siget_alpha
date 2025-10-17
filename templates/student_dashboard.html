@@ -1,0 +1,149 @@
+<!-- student_dashboard.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+    <!-- Navbar personalizado para el dashboard del estudiante -->
+    <nav class="bg-white shadow-md p-4 mb-6">
+        <div class="flex justify-between items-center">
+            <div class="text-xl font-bold text-blue-800">SIGET - Alpha</div>
+            <div class="relative">
+                <button id="userMenuButton" class="flex items-center space-x-2 focus:outline-none">
+                    <span class="text-gray-700">{{ user_name or 'Estudiante' }}</span>
+                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </button>
+                <div id="userMenuDropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-10">
+                    <!-- Opción de Cerrar Sesión con estilo distinto -->
+                    <a href="{{ url_for('logout') }}" class="block px-4 py-2 text-sm text-red-600 font-medium hover:bg-red-50 hover:text-red-700 border-t border-gray-200">Cerrar Sesión</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+        <div class="w-full max-w-4xl mx-auto">
+            <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+                <!-- Encabezado -->
+                <div class="bg-gradient-to-r from-blue-600 to-indigo-700 p-6 text-center">
+                    <h1 class="text-2xl font-bold text-white">SIGET - Alpha</h1>
+                    <p class="text-blue-200 mt-1">Sistema de Gestión de Evaluaciones</p>
+                </div>
+
+                <!-- Mensajes de Flask -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                  {% if messages %}
+                    <div class="px-6 pt-4">
+                      {% for category, message in messages %}
+                        <div class="p-3 rounded-lg {% if category == 'error' %}bg-red-100 text-red-700{% elif category == 'success' %}bg-green-100 text-green-700{% elif category == 'info' %}bg-blue-100 text-blue-700{% elif category == 'warning' %}bg-yellow-100 text-yellow-700{% else %}bg-gray-100 text-gray-700{% endif %}">
+                          {{ message }}
+                        </div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                {% endwith %}
+
+                <!-- Welcome Card -->
+                <div class="p-6">
+                    <div class="bg-white rounded-xl shadow-md p-6 mb-6">
+                        <h2 class="text-2xl font-semibold text-gray-800">Bienvenido de nuevo, {{ user_name }}!</h2>
+                        <p class="text-gray-600 mt-2">Aquí puedes ver tus calificaciones por lapso.</p>
+                    </div>
+
+                    <!-- Select Cards (Lapsos) -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                        {% for lapso_num in [1, 2, 3] %}
+                        <div class="bg-white rounded-xl shadow-md p-6 flex flex-col items-center cursor-pointer hover:shadow-lg transition-shadow" onclick="toggleLapso({{ lapso_num }})">
+                            <div class="bg-blue-100 p-3 rounded-full mb-3">
+                                <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    {% if lapso_num == 1 %}
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                    {% elif lapso_num == 2 %}
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                    {% else %} <!-- Lapso 3 -->
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                    {% endif %}
+                                </svg>
+                            </div>
+                            <h3 class="text-lg font-medium text-gray-800">Lapso {{ lapso_num }}</h3>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Sección de Detalles del Lapso (oculta por defecto) -->
+                    {% for lapso_num in [1, 2, 3] %}
+                    <div id="lapsoDetails{{ lapso_num }}" class="hidden bg-white rounded-xl shadow-md p-6 mb-6">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">Calificaciones - Lapso {{ lapso_num }}</h3>
+                        {% if lapsos[lapso_num] and lapsos[lapso_num]['evaluaciones'] %}
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha</th>
+                                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Evaluación</th>
+                                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nota</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    {% for eval in lapsos[lapso_num]['evaluaciones'] %}
+                                    <tr>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ eval.fecha }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ eval.evaluacion }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ "%.2f"|format(eval.calificacion) }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="mt-4 text-right">
+                            <p class="text-lg font-semibold text-gray-800">Promedio: <span id="promedioLapso{{ lapso_num }}">{{ "%.2f"|format(lapsos[lapso_num]['promedio']) }}</span></p>
+                        </div>
+                        {% else %}
+                        <p class="text-gray-500">No hay calificaciones registradas para este lapso.</p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Pie de página -->
+                <div class="bg-gray-50 px-6 py-4 text-center border-t border-gray-100">
+                    <p class="text-gray-600 text-sm">© 2025 SIGET - Alpha. Todos los derechos reservados.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Función para mostrar/ocultar detalles del lapso
+        function toggleLapso(lapsoNum) {
+            const detailsDiv = document.getElementById(`lapsoDetails${lapsoNum}`);
+            // Oculta todos los demás detalles
+            document.querySelectorAll('[id^="lapsoDetails"]').forEach(div => {
+                if (div.id !== `lapsoDetails${lapsoNum}`) {
+                    div.classList.add('hidden');
+                }
+            });
+            // Alterna la visibilidad del lapso seleccionado
+            detailsDiv.classList.toggle('hidden');
+        }
+
+        // Función para mostrar/ocultar menú de usuario (solo para esta plantilla)
+        document.addEventListener('DOMContentLoaded', function() {
+            const userMenuButton = document.getElementById('userMenuButton');
+            const userMenuDropdown = document.getElementById('userMenuDropdown');
+
+            if (userMenuButton && userMenuDropdown) {
+                userMenuButton.addEventListener('click', function() {
+                    userMenuDropdown.classList.toggle('hidden');
+                });
+
+                // Cierra el menú si se hace clic fuera de él
+                document.addEventListener('click', function(event) {
+                    if (!userMenuButton.contains(event.target) && !userMenuDropdown.contains(event.target)) {
+                        userMenuDropdown.classList.add('hidden');
+                    }
+                });
+            }
+        });
+    </script>
+{% endblock %}

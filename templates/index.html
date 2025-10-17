@@ -1,0 +1,160 @@
+<!-- index.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+    <div class="w-full max-w-md">
+        <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+            <!-- Encabezado -->
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-700 p-6 text-center">
+                <h1 class="text-2xl font-bold text-white">SIGET - Alpha</h1>
+                <p class="text-blue-200 mt-1">Sistema de Gestión de Evaluaciones</p>
+            </div>
+
+            <!-- Mensajes de Flask -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="px-6 pt-4">
+                {% for category, message in messages %}
+                <div
+                    class="p-3 rounded-lg {% if category == 'error' %}bg-red-100 text-red-700{% elif category == 'success' %}bg-green-100 text-green-700{% else %}bg-blue-100 text-blue-700{% endif %}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            <!-- Formulario -->
+            <div class="p-6">
+                <form method="POST" id="loginForm">
+                    {{ form.hidden_tag() }} <!-- Token CSRF -->
+
+                    <!-- Tipo de Usuario -->
+                    <div class="mb-5">
+                        {{ form.user_type.label(class="block text-gray-700 text-sm font-medium mb-2") }}
+                        <div class="grid grid-cols-2 gap-3">
+                            <button type="button" id="studentBtn"
+                                class="py-3 px-4 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                                data-type="student">
+                                Estudiante
+                            </button>
+                            <button type="button" id="teacherBtn"
+                                class="py-3 px-4 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                                data-type="teacher">
+                                Docente
+                            </button>
+                        </div>
+                        <!-- Campo oculto para el valor seleccionado -->
+                        <input type="hidden" id="userType" name="{{ form.user_type.name }}"
+                            value="{{ form.user_type.data or 'student' }}">
+                        {% if form.user_type.errors %}
+                        <div class="text-red-500 text-xs mt-1">
+                            {% for error in form.user_type.errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Campo Dinámico -->
+                    <div id="dynamicField" class="mb-5">
+                        {{ form.identifier.label(class="block text-gray-700 text-sm font-medium mb-2") }}
+                        {{ form.identifier(id="identifier", class="w-full px-4 py-3 border border-gray-300 rounded-lg
+                        focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors")
+                        }}
+                        {% if form.identifier.errors %}
+                        <div class="text-red-500 text-xs mt-1">
+                            {% for error in form.identifier.errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Contraseña (solo visible para Docente) -->
+                    <div id="passwordField" class="mb-5 {% if form.user_type.data != 'teacher' %}hidden{% endif %}">
+                        {{ form.password.label(class="block text-gray-700 text-sm font-medium mb-2") }}
+                        {{ form.password(id="password", class="w-full px-4 py-3 border border-gray-300 rounded-lg
+                        focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors")
+                        }}
+                        {% if form.password.errors %}
+                        <div class="text-red-500 text-xs mt-1">
+                            {% for error in form.password.errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Botón de Iniciar Sesión -->
+                    {{ form.submit(class="w-full bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700
+                    hover:to-indigo-800 text-white font-bold py-3 px-4 rounded-lg focus:outline-none focus:ring-2
+                    focus:ring-offset-2 focus:ring-blue-500 transition-all shadow-md hover:shadow-lg") }}
+                </form>
+            </div>
+
+            <!-- Pie de página -->
+            <div class="bg-gray-50 px-6 py-4 text-center border-t border-gray-100">
+                <p class="text-gray-600 text-sm">© 2025 SIGET - Alpha. Todos los derechos reservados.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const studentBtn = document.getElementById('studentBtn');
+            const teacherBtn = document.getElementById('teacherBtn');
+            const userTypeInput = document.getElementById('userType');
+            const identifierLabel = document.querySelector('#dynamicField label');
+            const identifierInput = document.getElementById('identifier');
+            const passwordField = document.getElementById('passwordField');
+
+            // Función para actualizar la UI según el tipo de usuario
+            function updateUserInterface(userType) {
+                if (userType === 'student') {
+                    userTypeInput.value = 'student';
+                    identifierLabel.textContent = 'Cédula';
+                    identifierInput.placeholder = 'Ingrese su cédula';
+                    identifierInput.type = 'text'; // Cédula es texto
+                    passwordField.classList.add('hidden');
+                    document.getElementById('password').required = false; // No requerido para estudiante
+                } else if (userType === 'teacher') {
+                    userTypeInput.value = 'teacher';
+                    identifierLabel.textContent = 'Usuario';
+                    identifierInput.placeholder = 'Ingrese su nombre de usuario';
+                    identifierInput.type = 'text'; // Usuario es texto
+                    passwordField.classList.remove('hidden');
+                    document.getElementById('password').required = true; // Requerido para docente
+                }
+            }
+
+            // Eventos para los botones de tipo de usuario
+            studentBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                studentBtn.classList.add('bg-blue-100', 'border-blue-500', 'text-blue-700');
+                teacherBtn.classList.remove('bg-blue-100', 'border-blue-500', 'text-blue-700');
+                updateUserInterface('student');
+            });
+
+            teacherBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                teacherBtn.classList.add('bg-blue-100', 'border-blue-500', 'text-blue-700');
+                studentBtn.classList.remove('bg-blue-100', 'border-blue-500', 'text-blue-700');
+                updateUserInterface('teacher');
+            });
+
+            // Inicializar con el valor actual del formulario o por defecto
+            const initialUserType = userTypeInput.value;
+            if (initialUserType === 'teacher') {
+                teacherBtn.classList.add('bg-blue-100', 'border-blue-500', 'text-blue-700');
+                updateUserInterface('teacher');
+            } else {
+                studentBtn.classList.add('bg-blue-100', 'border-blue-500', 'text-blue-700');
+                updateUserInterface('student');
+            }
+
+        });
+    </script>
+</div>
+{% endblock %}
